@@ -1,10 +1,10 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-02T05:49:24.971054+00:00",
-  "source_updated_at": "2026-12-02T05:49:24.406092+00:00",
+  "updated_at": "2026-12-02T08:08:56.000535+00:00",
+  "source_updated_at": "2026-12-02T08:08:53.941108+00:00",
   "report_as_of_date": "2026-12-01",
   "timezone": "America/Los_Angeles",
   "date_min": "2026-07-01",
   "date_max": "2026-12-01",
-  "rows": 32267
+  "rows": 32273
 }
