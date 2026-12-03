@@ -1,10 +1,94 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-02T08:08:56.000535+00:00",
-  "source_updated_at": "2026-12-02T08:08:53.941108+00:00",
-  "report_as_of_date": "2026-12-01",
+  "updated_at": "2026-12-03T01:06:10.696803+00:00",
+  "source_updated_at": "2026-12-03T01:05:59.174536+00:00",
+  "report_as_of_date": "2026-12-02",
   "timezone": "America/Los_Angeles",
   "date_min": "2026-07-01",
-  "date_max": "2026-12-01",
-  "rows": 32273
+  "date_max": "2026-12-02",
+  "rows": 32805,
+  "fbm_monthly": {
+    "2026-07": {
+      "Wrappiness": {
+        "through": "2026-07-31",
+        "orders": 4087,
+        "units": 4635,
+        "item_price": 146519.78,
+        "shipping_price": 29510.07,
+        "item_promotion_discount": 2024.04
+      },
+      "Pawsionate": {
+        "through": "2026-07-31",
+        "orders": 21,
+        "units": 21,
+        "item_price": 781.22,
+        "shipping_price": 146.79,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2026-09": {
+      "Wrappiness": {
+        "through": "2026-09-30",
+        "orders": 6053,
+        "units": 7468,
+        "item_price": 242236.58,
+        "shipping_price": 43073.39,
+        "item_promotion_discount": 4115.15
+      },
+      "Pawsionate": {
+        "through": "2026-09-30",
+        "orders": 78,
+        "units": 81,
+        "item_price": 2788.19,
+        "shipping_price": 551.22,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2026-10": {
+      "Wrappiness": {
+        "through": "2026-10-31",
+        "orders": 11172,
+        "units": 15176,
+        "item_price": 494151.15,
+        "shipping_price": 81032.08,
+        "item_promotion_discount": 14478.18
+      },
+      "Pawsionate": {
+        "through": "2026-10-31",
+        "orders": 549,
+        "units": 658,
+        "item_price": 27456.72,
+        "shipping_price": 3960.52,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2026-11": {
+      "Wrappiness": {
+        "through": "2026-11-30",
+        "orders": 31213,
+        "units": 40912,
+        "item_price": 1376199.62,
+        "shipping_price": 225151.68,
+        "item_promotion_discount": 84075.74
+      },
+      "Pawsionate": {
+        "through": "2026-11-30",
+        "orders": 1175,
+        "units": 1510,
+        "item_price": 54359.64,
+        "shipping_price": 8663.25,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2026-12": {
+      "Wrappiness": {
+        "through": "2026-12-02",
+        "orders": 2733,
+        "units": 3474,
+        "item_price": 111587.04,
+        "shipping_price": 19694.67,
+        "item_promotion_discount": 7999.01
+      }
+    }
+  }
 }
