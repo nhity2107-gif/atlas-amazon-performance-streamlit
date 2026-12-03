@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-03T04:51:39.855287+00:00",
-  "source_updated_at": "2026-12-03T04:51:31.871144+00:00",
+  "updated_at": "2026-12-03T06:40:53.206976+00:00",
+  "source_updated_at": "2026-12-03T06:40:52.351272+00:00",
   "report_as_of_date": "2026-12-02",
   "timezone": "America/Los_Angeles",
   "date_min": "2026-07-01",
   "date_max": "2026-12-02",
-  "rows": 32919,
+  "rows": 32941,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
@@ -83,11 +83,11 @@
     "2026-12": {
       "Wrappiness": {
         "through": "2026-12-02",
-        "orders": 3132,
-        "units": 3989,
-        "item_price": 127760.93,
-        "shipping_price": 22588.65,
-        "item_promotion_discount": 8975.84
+        "orders": 3207,
+        "units": 4089,
+        "item_price": 131079.5,
+        "shipping_price": 23133.91,
+        "item_promotion_discount": 9172.54
       }
     }
   }
