@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-17T02:00:46.485444+00:00",
-  "source_updated_at": "2026-12-17T02:00:46.216341+00:00",
+  "updated_at": "2026-12-17T02:03:40.326597+00:00",
+  "source_updated_at": "2026-12-17T02:03:40.022763+00:00",
   "report_as_of_date": "2026-12-16",
   "timezone": "America/Los_Angeles",
   "date_min": "2025-01-01",
   "date_max": "2026-12-16",
-  "rows": 62972,
+  "rows": 63935,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
@@ -239,6 +239,24 @@
         "units": 31,
         "item_price": 823.4,
         "shipping_price": 216.69,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2025-02": {
+      "Wrappiness": {
+        "through": "2025-02-28",
+        "orders": 1305,
+        "units": 1495,
+        "item_price": 39183.7,
+        "shipping_price": 9319.95,
+        "item_promotion_discount": 340.25
+      },
+      "Pawsionate": {
+        "through": "2025-02-28",
+        "orders": 29,
+        "units": 32,
+        "item_price": 835.31,
+        "shipping_price": 202.71,
         "item_promotion_discount": 0.0
       }
     }
@@ -1037,6 +1055,29 @@
       },
       "Pawsionate": {
         "through": "2025-01-31",
+        "FBM_item_promotion_discount": {},
+        "FBA_item_promotion_discount": {},
+        "FBA_gift_wrap_price": {}
+      }
+    },
+    "2025-02": {
+      "Wrappiness": {
+        "through": "2025-02-28",
+        "FBM_item_promotion_discount": {
+          "2025-02-21": 71.03,
+          "2025-02-22": 75.27,
+          "2025-02-23": 54.41,
+          "2025-02-24": 19.12,
+          "2025-02-25": 20.76,
+          "2025-02-26": 37.7,
+          "2025-02-27": 29.4,
+          "2025-02-28": 32.56
+        },
+        "FBA_item_promotion_discount": {},
+        "FBA_gift_wrap_price": {}
+      },
+      "Pawsionate": {
+        "through": "2025-02-28",
         "FBM_item_promotion_discount": {},
         "FBA_item_promotion_discount": {},
         "FBA_gift_wrap_price": {}
