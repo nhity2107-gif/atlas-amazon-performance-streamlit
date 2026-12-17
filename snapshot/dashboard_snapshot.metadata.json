@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-17T02:03:40.326597+00:00",
-  "source_updated_at": "2026-12-17T02:03:40.022763+00:00",
+  "updated_at": "2026-12-17T02:06:16.116119+00:00",
+  "source_updated_at": "2026-12-17T02:06:15.788932+00:00",
   "report_as_of_date": "2026-12-16",
   "timezone": "America/Los_Angeles",
   "date_min": "2025-01-01",
   "date_max": "2026-12-16",
-  "rows": 63935,
+  "rows": 65231,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
@@ -257,6 +257,24 @@
         "units": 32,
         "item_price": 835.31,
         "shipping_price": 202.71,
+        "item_promotion_discount": 0.0
+      }
+    },
+    "2025-03": {
+      "Wrappiness": {
+        "through": "2025-03-31",
+        "orders": 1745,
+        "units": 2020,
+        "item_price": 54438.28,
+        "shipping_price": 12550.5,
+        "item_promotion_discount": 916.75
+      },
+      "Pawsionate": {
+        "through": "2025-03-31",
+        "orders": 67,
+        "units": 74,
+        "item_price": 2034.39,
+        "shipping_price": 468.33,
         "item_promotion_discount": 0.0
       }
     }
@@ -1078,6 +1096,52 @@
       },
       "Pawsionate": {
         "through": "2025-02-28",
+        "FBM_item_promotion_discount": {},
+        "FBA_item_promotion_discount": {},
+        "FBA_gift_wrap_price": {}
+      }
+    },
+    "2025-03": {
+      "Wrappiness": {
+        "through": "2025-03-31",
+        "FBM_item_promotion_discount": {
+          "2025-03-01": 47.96,
+          "2025-03-02": 55.25,
+          "2025-03-03": 21.61,
+          "2025-03-04": 33.61,
+          "2025-03-05": 21.1,
+          "2025-03-06": 31.0,
+          "2025-03-07": 35.05,
+          "2025-03-08": 36.3,
+          "2025-03-09": 28.6,
+          "2025-03-10": 21.16,
+          "2025-03-11": 32.5,
+          "2025-03-12": 34.2,
+          "2025-03-13": 37.4,
+          "2025-03-14": 27.55,
+          "2025-03-15": 27.22,
+          "2025-03-16": 24.3,
+          "2025-03-17": 38.2,
+          "2025-03-18": 27.96,
+          "2025-03-19": 14.95,
+          "2025-03-20": 19.65,
+          "2025-03-21": 24.55,
+          "2025-03-22": 36.21,
+          "2025-03-23": 30.0,
+          "2025-03-24": 23.8,
+          "2025-03-25": 36.2,
+          "2025-03-26": 37.5,
+          "2025-03-27": 11.35,
+          "2025-03-28": 18.1,
+          "2025-03-29": 28.15,
+          "2025-03-30": 29.46,
+          "2025-03-31": 25.86
+        },
+        "FBA_item_promotion_discount": {},
+        "FBA_gift_wrap_price": {}
+      },
+      "Pawsionate": {
+        "through": "2025-03-31",
         "FBM_item_promotion_discount": {},
         "FBA_item_promotion_discount": {},
         "FBA_gift_wrap_price": {}
