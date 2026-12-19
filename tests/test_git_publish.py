@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 import subprocess
 import tempfile
@@ -9,6 +10,7 @@ from scripts.git_publish import (
     RemoteSyncError,
     is_non_fast_forward_error,
     order_months_from_csv,
+    prepare_order_snapshot_period_publish,
     run_git,
     sync_remote_preserving,
 )
@@ -38,6 +40,77 @@ class GitPublishTests(unittest.TestCase):
             ),
         )
         self.assertTrue(is_non_fast_forward_error(error))
+
+    def test_period_publish_preserves_remote_history_and_replaces_only_month(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            remote = root / "remote.git"
+            seed = root / "seed"
+            local = root / "local"
+            subprocess.run(["git", "init", "--bare", str(remote)], check=True, capture_output=True)
+            subprocess.run(["git", "clone", str(remote), str(seed)], check=True, capture_output=True)
+            run_git(seed, "config", "user.email", "tests@example.com")
+            run_git(seed, "config", "user.name", "Tests")
+            (seed / "snapshot").mkdir()
+            (seed / "snapshot" / "dashboard_snapshot.csv").write_text(
+                "Store,Date,ASIN,Revenue\n"
+                "A,2025-01-01,OLD-JAN,10\n"
+                "A,2026-11-30,OLD-NOV,20\n"
+                "A,2026-12-17,OLD-DEC,30\n",
+                encoding="utf-8",
+            )
+            (seed / "snapshot" / "dashboard_snapshot.metadata.json").write_text(
+                json.dumps({
+                    "rows": 3,
+                    "date_min": "2025-01-01",
+                    "date_max": "2026-12-17",
+                    "fbm_monthly": {"2025-01": {"kept": True}},
+                }),
+                encoding="utf-8",
+            )
+            run_git(seed, "add", ".")
+            run_git(seed, "commit", "-m", "remote history")
+            run_git(seed, "branch", "-M", "main")
+            run_git(seed, "push", "-u", "origin", "main")
+
+            subprocess.run(
+                ["git", "clone", "--branch", "main", str(remote), str(local)],
+                check=True,
+                capture_output=True,
+            )
+            (local / "snapshot" / "dashboard_snapshot.csv").write_text(
+                "Store,Date,ASIN,Revenue\n"
+                "A,2026-11-01,LOCAL-NOV,999\n"
+                "A,2026-12-18,NEW-DEC,40\n",
+                encoding="utf-8",
+            )
+            (local / "snapshot" / "dashboard_snapshot.metadata.json").write_text(
+                json.dumps({"report_as_of_date": "2026-12-18"}),
+                encoding="utf-8",
+            )
+
+            result = prepare_order_snapshot_period_publish(local, {"2026-12"})
+            snapshot = (local / "snapshot" / "dashboard_snapshot.csv").read_text(
+                encoding="utf-8"
+            )
+            metadata = json.loads(
+                (local / "snapshot" / "dashboard_snapshot.metadata.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+
+            self.assertIn("OLD-JAN", snapshot)
+            self.assertIn("OLD-NOV", snapshot)
+            self.assertIn("NEW-DEC", snapshot)
+            self.assertNotIn("LOCAL-NOV", snapshot)
+            self.assertNotIn("OLD-DEC", snapshot)
+            self.assertEqual(result["remote_rows_preserved"], 2)
+            self.assertEqual(result["local_rows_replaced"], 1)
+            self.assertEqual(metadata["rows"], 3)
+            self.assertEqual(metadata["date_min"], "2025-01-01")
+            self.assertEqual(metadata["date_max"], "2026-12-18")
+            self.assertEqual(metadata["report_as_of_date"], "2026-12-18")
+            self.assertEqual(metadata["fbm_monthly"], {"2025-01": {"kept": True}})
 
     def test_sync_keeps_local_snapshot_and_merges_remote_code(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

@@ -15,7 +15,10 @@ from lark_data import LarkConfig, fetch_lark_frames
 import lark_snapshot_store as _lark_snapshot_store
 import snapshot_store as _snapshot_store
 import scripts.local_data_pipeline as _local_data_pipeline
-from scripts.git_publish import push_with_remote_sync
+from scripts.git_publish import (
+    prepare_order_snapshot_period_publish,
+    push_with_remote_sync,
+)
 import target_data as _target_data
 
 
@@ -502,6 +505,10 @@ if "last_build" in st.session_state:
         ),
     ):
         try:
+            period_merge = prepare_order_snapshot_period_publish(
+                DASHBOARD_ROOT,
+                {build["month"]},
+            )
             current_order_months = order_snapshot_months(ORDER_SNAPSHOT)
             missing_order_months = _snapshot_store.missing_snapshot_months(
                 build.get("required_order_months", []), current_order_months
@@ -547,6 +554,11 @@ if "last_build" in st.session_state:
                 push_with_remote_sync(DASHBOARD_ROOT, publish_files)
                 commit = run_git("rev-parse", "--short", "HEAD").stdout.strip()
                 st.success(f"Đã push commit {commit}. Streamlit sẽ tự redeploy từ main.")
+                st.caption(
+                    f"Giữ nguyên {period_merge['remote_rows_preserved']:,} dòng remote ngoài "
+                    f"tháng {build['month']}; thay {period_merge['local_rows_replaced']:,} dòng "
+                    "của đúng tháng đang cập nhật."
+                )
                 st.caption(tests.stderr.strip() or tests.stdout.strip())
         except subprocess.CalledProcessError as exc:
             st.error(exc.stderr or exc.stdout or str(exc))

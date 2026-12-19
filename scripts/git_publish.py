@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 from io import StringIO
+import json
 from pathlib import Path
 import subprocess
 
@@ -11,6 +12,7 @@ class RemoteSyncError(RuntimeError):
 
 
 ORDER_SNAPSHOT = "snapshot/dashboard_snapshot.csv"
+ORDER_METADATA = "snapshot/dashboard_snapshot.metadata.json"
 
 
 def order_months_from_csv(content: str) -> set[str]:
@@ -23,6 +25,120 @@ def order_months_from_csv(content: str) -> set[str]:
         }
     except (csv.Error, TypeError):
         return set()
+
+
+def prepare_order_snapshot_period_publish(
+    repo: Path,
+    replace_months: set[str],
+    remote: str = "origin",
+    branch: str = "main",
+) -> dict[str, int]:
+    """Use the remote snapshot as the base and replace only selected months.
+
+    The local import tool may have a shorter history than the live dashboard.
+    Publishing must never replace that remote history wholesale: rows outside
+    ``replace_months`` are copied byte-for-data from the latest remote snapshot,
+    while only rows in the selected reporting month come from the local import.
+    """
+    months = {str(value).strip()[:7] for value in replace_months if str(value).strip()}
+    if not months:
+        raise RemoteSyncError("Thiếu tháng cần thay thế trong Order snapshot.")
+
+    local_path = repo / ORDER_SNAPSHOT
+    if not local_path.exists():
+        raise RemoteSyncError("Không tìm thấy Order snapshot local để publish.")
+
+    run_git(repo, "fetch", remote, branch)
+    remote_ref = f"{remote}/{branch}"
+    remote_snapshot = run_git(
+        repo, "show", f"{remote_ref}:{ORDER_SNAPSHOT}", check=False
+    )
+    if remote_snapshot.returncode != 0:
+        return {"remote_rows_preserved": 0, "local_rows_replaced": 0}
+
+    local_text = local_path.read_text(encoding="utf-8")
+    local_reader = csv.DictReader(StringIO(local_text))
+    remote_reader = csv.DictReader(StringIO(remote_snapshot.stdout))
+    local_fields = list(local_reader.fieldnames or [])
+    remote_fields = list(remote_reader.fieldnames or [])
+    if not local_fields or set(local_fields) != set(remote_fields):
+        raise RemoteSyncError(
+            "Schema Order snapshot local không khớp remote; đã dừng để bảo toàn lịch sử."
+        )
+
+    remote_rows = list(remote_reader)
+    local_rows = list(local_reader)
+    preserved = [
+        row for row in remote_rows if str(row.get("Date", ""))[:7] not in months
+    ]
+    replacements = [
+        row for row in local_rows if str(row.get("Date", ""))[:7] in months
+    ]
+    replacements_by_key: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for row in replacements:
+        key = (str(row.get("Store", "")), str(row.get("Date", ""))[:7])
+        replacements_by_key.setdefault(key, []).append(row)
+
+    # Replace each Store/month block where it already appears so every remote
+    # row outside the selected month keeps its original order as well as value.
+    combined: list[dict[str, str]] = []
+    inserted: set[tuple[str, str]] = set()
+    for row in remote_rows:
+        month = str(row.get("Date", ""))[:7]
+        if month not in months:
+            combined.append(row)
+            continue
+        key = (str(row.get("Store", "")), month)
+        if key not in inserted:
+            combined.extend(replacements_by_key.get(key, []))
+            inserted.add(key)
+    for key, rows in replacements_by_key.items():
+        if key not in inserted:
+            combined.extend(rows)
+
+    output = StringIO(newline="")
+    writer = csv.DictWriter(output, fieldnames=local_fields, lineterminator="\n")
+    writer.writeheader()
+    writer.writerows(combined)
+    temporary = local_path.with_suffix(local_path.suffix + ".tmp")
+    temporary.write_text(output.getvalue(), encoding="utf-8")
+    temporary.replace(local_path)
+
+    metadata_path = repo / ORDER_METADATA
+    local_metadata: dict = {}
+    if metadata_path.exists():
+        try:
+            local_metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, json.JSONDecodeError):
+            local_metadata = {}
+    remote_metadata_result = run_git(
+        repo, "show", f"{remote_ref}:{ORDER_METADATA}", check=False
+    )
+    try:
+        remote_metadata = (
+            json.loads(remote_metadata_result.stdout)
+            if remote_metadata_result.returncode == 0
+            else {}
+        )
+    except (ValueError, json.JSONDecodeError):
+        remote_metadata = {}
+    metadata = {**remote_metadata, **local_metadata}
+    dates = sorted(
+        str(row.get("Date", ""))
+        for row in combined
+        if str(row.get("Date", "")).strip()
+    )
+    metadata["rows"] = len(combined)
+    metadata["date_min"] = dates[0] if dates else ""
+    metadata["date_max"] = dates[-1] if dates else ""
+    metadata_path.write_text(
+        json.dumps(metadata, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return {
+        "remote_rows_preserved": len(preserved),
+        "local_rows_replaced": len(replacements),
+    }
 
 
 def ensure_remote_order_history_preserved(
