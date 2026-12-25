@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-24T08:21:05.855941+00:00",
-  "source_updated_at": "2026-12-24T08:21:05.206518+00:00",
-  "report_as_of_date": "2026-12-24",
+  "updated_at": "2026-12-25T01:13:48.955714+00:00",
+  "source_updated_at": "2026-12-25T01:13:48.157569+00:00",
+  "report_as_of_date": "2026-12-25",
   "timezone": "America/Los_Angeles",
   "date_min": "2025-01-01",
-  "date_max": "2026-12-23",
-  "rows": 97762,
+  "date_max": "2026-12-24",
+  "rows": 97849,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
@@ -82,19 +82,19 @@
     },
     "2026-12": {
       "Wrappiness": {
-        "through": "2026-12-24",
-        "orders": 23361,
-        "units": 29521,
-        "item_price": 917663.51,
-        "shipping_price": 180369.0,
-        "item_promotion_discount": 51406.11
+        "through": "2026-12-25",
+        "orders": 23448,
+        "units": 29633,
+        "item_price": 921382.52,
+        "shipping_price": 181058.13,
+        "item_promotion_discount": 51438.45
       },
       "Pawsionate": {
-        "through": "2026-12-24",
-        "orders": 428,
-        "units": 531,
-        "item_price": 15935.95,
-        "shipping_price": 3279.71,
+        "through": "2026-12-25",
+        "orders": 430,
+        "units": 533,
+        "item_price": 15997.88,
+        "shipping_price": 3294.69,
         "item_promotion_discount": 0.0
       }
     },
@@ -1173,7 +1173,7 @@
     },
     "2026-12": {
       "Wrappiness": {
-        "through": "2026-12-24",
+        "through": "2026-12-25",
         "FBM_item_promotion_discount": {
           "2026-12-01": 6623.39,
           "2026-12-02": 2558.92,
@@ -1184,9 +1184,9 @@
           "2026-12-07": 3775.49,
           "2026-12-08": 3433.43,
           "2026-12-09": 3332.87,
-          "2026-12-10": 3002.89,
-          "2026-12-11": 2796.33,
-          "2026-12-12": 2486.16,
+          "2026-12-10": 3000.24,
+          "2026-12-11": 2794.88,
+          "2026-12-12": 2484.61,
           "2026-12-13": 2004.88,
           "2026-12-14": 1492.63,
           "2026-12-15": 1244.02,
@@ -1197,7 +1197,8 @@
           "2026-12-20": 46.66,
           "2026-12-21": 28.39,
           "2026-12-22": 21.04,
-          "2026-12-23": 54.54
+          "2026-12-23": 54.54,
+          "2026-12-24": 37.99
         },
         "FBA_item_promotion_discount": {
           "2026-12-01": 11.02,
@@ -1231,7 +1232,7 @@
         }
       },
       "Pawsionate": {
-        "through": "2026-12-24",
+        "through": "2026-12-25",
         "FBM_item_promotion_discount": {},
         "FBA_item_promotion_discount": {},
         "FBA_gift_wrap_price": {
