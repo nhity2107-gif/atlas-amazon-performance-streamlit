@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-29T07:24:54.980781+00:00",
-  "source_updated_at": "2026-12-29T07:24:54.286310+00:00",
-  "report_as_of_date": "2026-12-29",
+  "updated_at": "2026-12-30T01:50:55.748921+00:00",
+  "source_updated_at": "2026-12-30T01:50:55.141598+00:00",
+  "report_as_of_date": "2026-12-30",
   "timezone": "America/Los_Angeles",
   "date_min": "2025-01-01",
-  "date_max": "2026-12-28",
-  "rows": 98273,
+  "date_max": "2026-12-29",
+  "rows": 98338,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
