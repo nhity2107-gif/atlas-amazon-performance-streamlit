@@ -1,12 +1,12 @@
 {
   "schema_version": "order-snapshot-v4",
-  "updated_at": "2026-12-31T02:17:26.149745+00:00",
-  "source_updated_at": "2026-12-31T02:17:25.571003+00:00",
+  "updated_at": "2026-12-31T14:59:05.593142+00:00",
+  "source_updated_at": "2026-12-31T14:59:04.939544+00:00",
   "report_as_of_date": "2026-12-31",
   "timezone": "America/Los_Angeles",
   "date_min": "2025-01-01",
   "date_max": "2026-12-30",
-  "rows": 98424,
+  "rows": 98444,
   "fbm_monthly": {
     "2026-07": {
       "Wrappiness": {
