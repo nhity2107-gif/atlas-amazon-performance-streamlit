@@ -5,11 +5,19 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+
+from cryptography.fernet import Fernet
+import pandas as pd
+
+from ads_data import SCHEMA_VERSION, SUMMARY_COLUMNS, decode_ads_snapshot, encode_ads_snapshot
 
 from scripts.git_publish import (
+    ADS_SNAPSHOT,
     RemoteSyncError,
     is_non_fast_forward_error,
     order_months_from_csv,
+    prepare_ads_snapshot_period_publish,
     prepare_order_snapshot_period_publish,
     run_git,
     sync_remote_preserving,
@@ -17,6 +25,62 @@ from scripts.git_publish import (
 
 
 class GitPublishTests(unittest.TestCase):
+    def test_ads_publish_merges_target_stores_into_latest_remote(self) -> None:
+        def snapshot(*entries):
+            return {
+                "schema_version": SCHEMA_VERSION,
+                "imports": [
+                    {"month": month, "store": store, "report": spend}
+                    for month, store, spend in entries
+                ],
+                "summary": pd.DataFrame(
+                    [(month, store, "Owner", 1, spend, 100, 2, spend / 100)
+                     for month, store, spend in entries],
+                    columns=["Month", "Store", *SUMMARY_COLUMNS],
+                ),
+            }
+
+        primary, legacy = (Fernet.generate_key().decode() for _ in range(2))
+        incoming = snapshot(("2026-09", "A", 999), ("2026-12", "A", 40))
+        with tempfile.TemporaryDirectory() as folder:
+            repo = Path(folder)
+            path = repo / ADS_SNAPSHOT
+            for september_spend in (10, 12):
+                remote = snapshot(
+                    ("2026-09", "A", september_spend),
+                    ("2026-11", "A", 20),
+                    ("2026-12", "A", 30),
+                    ("2026-12", "B", 35),
+                )
+                encrypted = encode_ads_snapshot(remote, legacy).decode()
+                with patch("scripts.git_publish.run_git", side_effect=[
+                    subprocess.CompletedProcess([], 0, stdout=ADS_SNAPSHOT),
+                    subprocess.CompletedProcess([], 0, stdout=encrypted),
+                ]):
+                    prepare_ads_snapshot_period_publish(
+                        repo, incoming, {"2026-12"}, (primary, legacy), "origin/main"
+                    )
+                result = decode_ads_snapshot(path.read_bytes(), (primary,))
+                spends = result["summary"].set_index(["Month", "Store"])["Ads_Spend"]
+                self.assertEqual(spends.to_dict(), {
+                    ("2026-09", "A"): september_spend,
+                    ("2026-11", "A"): 20,
+                    ("2026-12", "A"): 40,
+                    ("2026-12", "B"): 35,
+                })
+                self.assertEqual(result["imports"][-1], incoming["imports"][-1])
+
+            before = path.read_bytes()
+            with patch("scripts.git_publish.run_git", side_effect=[
+                subprocess.CompletedProcess([], 0, stdout=ADS_SNAPSHOT),
+                subprocess.CompletedProcess([], 0, stdout=encrypted),
+            ]):
+                with self.assertRaisesRegex(RemoteSyncError, "Không đọc được Ads snapshot"):
+                    prepare_ads_snapshot_period_publish(
+                        repo, incoming, {"2026-12"}, (primary,), "origin/main"
+                    )
+            self.assertEqual(path.read_bytes(), before)
+
     def test_order_month_parser_returns_distinct_months(self) -> None:
         content = "Store,Date,ASIN\nA,2026-07-01,X\nA,2026-08-02,Y\nA,2026-08-03,Z\n"
         self.assertEqual(order_months_from_csv(content), {"2026-07", "2026-08"})

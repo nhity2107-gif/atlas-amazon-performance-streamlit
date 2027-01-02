@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import date, datetime, timezone
+from functools import partial
 import importlib
 import os
 from pathlib import Path
@@ -16,6 +17,7 @@ import lark_snapshot_store as _lark_snapshot_store
 import snapshot_store as _snapshot_store
 import scripts.local_data_pipeline as _local_data_pipeline
 from scripts.git_publish import (
+    prepare_ads_snapshot_period_publish,
     prepare_order_snapshot_period_publish,
     push_with_remote_sync,
 )
@@ -28,7 +30,6 @@ ads_fulfillment_summary = _ads_data.ads_fulfillment_summary
 build_ads_employee_summary_from_reports = _ads_data.build_ads_employee_summary_from_reports
 load_ads_snapshot = _ads_data.load_ads_snapshot
 read_ads_workbook = _ads_data.read_ads_workbook
-save_encrypted_ads_snapshot = _ads_data.save_encrypted_ads_snapshot
 upsert_ads_snapshot = _ads_data.upsert_ads_snapshot
 _lark_snapshot_store = importlib.reload(_lark_snapshot_store)
 load_lark_snapshot = _lark_snapshot_store.load_lark_snapshot
@@ -61,7 +62,6 @@ DATABASE = ATLAS_ROOT / "database" / "atlas.db"
 ORDER_SNAPSHOT = DASHBOARD_ROOT / "snapshot" / "dashboard_snapshot.csv"
 LARK_SNAPSHOT = DASHBOARD_ROOT / "snapshot" / "lark"
 ADS_SNAPSHOT = DASHBOARD_ROOT / "snapshot" / "ads"
-PUBLISHED_ADS = DASHBOARD_ROOT / "snapshot" / "published_ads_snapshot.enc"
 PUBLISHED_LARK = DASHBOARD_ROOT / "snapshot" / "published_lark_snapshot.enc"
 FBM_TARGET_SNAPSHOT = DASHBOARD_ROOT / "snapshot" / "fbm_target.csv"
 
@@ -162,13 +162,13 @@ st.caption(
     "Raw report chỉ lưu tại ổ D và không được đưa lên Git."
 )
 try:
-    shared_publish_key = str(st.secrets.get("DASHBOARD_DATA_KEY", "")).strip()
-    if not shared_publish_key:
-        shared_publish_key = str(
-            st.secrets.get("PUBLISHED_SNAPSHOT_KEY", "")
-        ).strip()
+    publish_keys = tuple(
+        key for name in ("DASHBOARD_DATA_KEY", "PUBLISHED_SNAPSHOT_KEY")
+        if (key := str(st.secrets.get(name, "")).strip())
+    )
 except Exception:
-    shared_publish_key = ""
+    publish_keys = ()
+shared_publish_key = publish_keys[0] if publish_keys else ""
 if not shared_publish_key:
     st.warning(
         "Máy này chưa có DASHBOARD_DATA_KEY dùng chung. Hãy copy đúng key từ PC "
@@ -520,8 +520,19 @@ if "last_build" in st.session_state:
                 )
             publish_key = shared_publish_key
             save_encrypted_lark_snapshot(LARK_SNAPSHOT, PUBLISHED_LARK, publish_key)
+            refresh_ads = None
             if build["ads_updated"]:
-                save_encrypted_ads_snapshot(ADS_SNAPSHOT, PUBLISHED_ADS, publish_key)
+                incoming_ads = load_ads_snapshot(ADS_SNAPSHOT)
+                if incoming_ads is None:
+                    raise ValueError("Không tìm thấy Ads snapshot local để publish.")
+                refresh_ads = partial(
+                    prepare_ads_snapshot_period_publish,
+                    DASHBOARD_ROOT,
+                    incoming_ads,
+                    {build["month"]},
+                    publish_keys,
+                )
+                refresh_ads("origin/main")
             tests = subprocess.run(
                 [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-q"],
                 cwd=DASHBOARD_ROOT,
@@ -551,7 +562,7 @@ if "last_build" in st.session_state:
                 st.info("Snapshot không thay đổi; không cần push.")
             else:
                 run_git("commit", "-m", f"Update live dashboard through {build['as_of']}")
-                push_with_remote_sync(DASHBOARD_ROOT, publish_files)
+                push_with_remote_sync(DASHBOARD_ROOT, publish_files, refresh_ads=refresh_ads)
                 commit = run_git("rev-parse", "--short", "HEAD").stdout.strip()
                 st.success(f"Đã push commit {commit}. Streamlit sẽ tự redeploy từ main.")
                 st.caption(

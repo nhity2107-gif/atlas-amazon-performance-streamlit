@@ -625,6 +625,20 @@ def save_encrypted_ads_snapshot(
     snapshot = load_ads_snapshot(source_root)
     if snapshot is None:
         raise AdsDataError("Chưa có Ads snapshot hợp lệ để mã hóa.")
+    write_encrypted_ads_snapshot(snapshot, output_path, key)
+
+
+def write_encrypted_ads_snapshot(
+    snapshot: dict[str, Any], output_path: Path, key: str
+) -> None:
+    encrypted = encode_ads_snapshot(snapshot, key)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = output_path.with_suffix(output_path.suffix + ".tmp")
+    temporary.write_bytes(encrypted)
+    temporary.replace(output_path)
+
+
+def encode_ads_snapshot(snapshot: dict[str, Any], key: str) -> bytes:
     try:
         cipher = Fernet(key.strip().encode("utf-8"))
     except (TypeError, ValueError) as exc:
@@ -634,25 +648,36 @@ def save_encrypted_ads_snapshot(
         "metadata": {key: value for key, value in snapshot.items() if key != "summary"},
         "summary_csv": snapshot["summary"].to_csv(index=False),
     }
-    encrypted = cipher.encrypt(
+    return cipher.encrypt(
         json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     )
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = output_path.with_suffix(output_path.suffix + ".tmp")
-    temporary.write_bytes(encrypted)
-    temporary.replace(output_path)
 
 
 def load_encrypted_ads_snapshot(
     path: Path,
     key: str,
 ) -> dict[str, Any] | None:
-    if not path.exists() or not key.strip():
+    try:
+        content = path.read_bytes()
+    except OSError:
+        return None
+    return decode_ads_snapshot(content, (key,))
+
+
+def decode_ads_snapshot(content: bytes, keys: Iterable[str]) -> dict[str, Any] | None:
+    for key in dict.fromkeys(str(key or "").strip() for key in keys):
+        if not key:
+            continue
+        try:
+            decrypted = Fernet(key.encode("utf-8")).decrypt(content)
+        except (ValueError, InvalidToken):
+            continue
+        break
+    else:
         return None
     try:
-        decrypted = Fernet(key.strip().encode("utf-8")).decrypt(path.read_bytes())
         payload = json.loads(decrypted.decode("utf-8"))
-    except (OSError, ValueError, InvalidToken, UnicodeDecodeError, json.JSONDecodeError):
+    except (UnicodeDecodeError, json.JSONDecodeError):
         return None
     if payload.get("encrypted_schema_version") != ENCRYPTED_SCHEMA_VERSION:
         return None
@@ -682,16 +707,40 @@ def load_encrypted_ads_snapshot_with_keys(
     read without exposing or rotating the keys.
     """
 
-    attempted: set[str] = set()
-    for key in keys:
-        normalized = str(key or "").strip()
-        if not normalized or normalized in attempted:
-            continue
-        attempted.add(normalized)
-        snapshot = load_encrypted_ads_snapshot(path, normalized)
-        if snapshot is not None:
-            return snapshot
-    return None
+    try:
+        return decode_ads_snapshot(path.read_bytes(), keys)
+    except OSError:
+        return None
+
+
+def merge_ads_snapshot_periods(
+    base: dict[str, Any] | None,
+    incoming: dict[str, Any],
+    months: set[str],
+) -> dict[str, Any]:
+    rows = incoming["summary"].loc[lambda frame: frame["Month"].isin(months)]
+    imports = [item for item in incoming["imports"] if item["month"] in months]
+    keys = {(item["month"], item["store"]) for item in imports}
+    row_keys = set(rows[SNAPSHOT_DIMENSIONS].itertuples(index=False, name=None))
+    if (
+        not months
+        or len(keys) != len(imports)
+        or {month for month, _ in keys} != months
+        or row_keys - keys
+    ):
+        raise AdsDataError("Ads snapshot thiếu dữ liệu hoặc metadata nhất quán cho tháng cần cập nhật.")
+
+    if base is not None:
+        previous = base["summary"]
+        keep = [key not in keys for key in previous[SNAPSHOT_DIMENSIONS].itertuples(index=False, name=None)]
+        rows = pd.concat([previous.loc[keep], rows], ignore_index=True)
+        imports = [item for item in base["imports"] if (item["month"], item["store"]) not in keys] + imports
+    return {
+        **(base or incoming),
+        "summary": rows.reset_index(drop=True),
+        "imports": imports,
+        "updated_at": datetime.now(timezone.utc).isoformat(),
+    }
 
 
 def newest_ads_snapshot(

@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+from collections.abc import Callable
 import csv
 from io import StringIO
 import json
 from pathlib import Path
 import subprocess
+
+from ads_data import decode_ads_snapshot, merge_ads_snapshot_periods, write_encrypted_ads_snapshot
 
 
 class RemoteSyncError(RuntimeError):
@@ -13,6 +16,35 @@ class RemoteSyncError(RuntimeError):
 
 ORDER_SNAPSHOT = "snapshot/dashboard_snapshot.csv"
 ORDER_METADATA = "snapshot/dashboard_snapshot.metadata.json"
+ADS_SNAPSHOT = "snapshot/published_ads_snapshot.enc"
+
+
+def prepare_ads_snapshot_period_publish(
+    repo: Path,
+    incoming: dict,
+    months: set[str],
+    keys: tuple[str, ...],
+    remote_ref: str,
+) -> None:
+    remote_files = run_git(repo, "ls-tree", remote_ref, "--", ADS_SNAPSHOT).stdout
+    base = None
+    if remote_files:
+        remote_content = run_git(repo, "show", f"{remote_ref}:{ADS_SNAPSHOT}").stdout
+        base = decode_ads_snapshot(remote_content.strip().encode("ascii"), keys)
+        if base is None:
+            raise RemoteSyncError("Không đọc được Ads snapshot trên remote; đã dừng publish để giữ lịch sử.")
+
+    path = repo / ADS_SNAPSHOT
+    combined = merge_ads_snapshot_periods(base, incoming, months)
+    if path.exists():
+        current = decode_ads_snapshot(path.read_bytes(), keys[:1])
+        if (
+            current is not None
+            and current["imports"] == combined["imports"]
+            and current["summary"].equals(combined["summary"])
+        ):
+            return
+    write_encrypted_ads_snapshot(combined, path, keys[0])
 
 
 def order_months_from_csv(content: str) -> set[str]:
@@ -195,6 +227,8 @@ def sync_remote_preserving(
     publish_files: list[str],
     remote: str = "origin",
     branch: str = "main",
+    *,
+    refresh_ads: Callable[[str], None] | None = None,
 ) -> None:
     """Merge the remote branch while keeping the just-built publish artifacts.
 
@@ -203,6 +237,11 @@ def sync_remote_preserving(
     overwrite work from another computer.
     """
 
+    run_git(repo, "fetch", remote, branch)
+    remote_ref = f"{remote}/{branch}"
+    ensure_remote_order_history_preserved(repo, remote_ref, publish_files)
+    if refresh_ads is not None:
+        refresh_ads(remote_ref)
     preserved = {
         relative: (repo / relative).read_bytes()
         for relative in publish_files
@@ -210,9 +249,12 @@ def sync_remote_preserving(
     }
     allowed = {Path(relative).as_posix() for relative in publish_files}
 
-    run_git(repo, "fetch", remote, branch)
-    remote_ref = f"{remote}/{branch}"
-    ensure_remote_order_history_preserved(repo, remote_ref, publish_files)
+    if refresh_ads is not None and run_git(
+        repo, "diff", "--name-only", "HEAD", "--", ADS_SNAPSHOT
+    ).stdout:
+        run_git(repo, "add", "--", ADS_SNAPSHOT)
+        run_git(repo, "commit", "-m", "Preserve remote Ads history", "--", ADS_SNAPSHOT)
+
     ancestor = run_git(
         repo, "merge-base", "--is-ancestor", remote_ref, "HEAD", check=False
     )
@@ -259,11 +301,15 @@ def push_with_remote_sync(
     publish_files: list[str],
     remote: str = "origin",
     branch: str = "main",
+    *,
+    refresh_ads: Callable[[str], None] | None = None,
 ) -> None:
     """Synchronize then push, retrying once if another publisher wins the race."""
 
     for attempt in range(2):
-        sync_remote_preserving(repo, publish_files, remote=remote, branch=branch)
+        sync_remote_preserving(
+            repo, publish_files, remote=remote, branch=branch, refresh_ads=refresh_ads
+        )
         try:
             run_git(repo, "push", remote, branch)
             return
